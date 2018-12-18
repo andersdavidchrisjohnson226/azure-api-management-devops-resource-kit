@@ -1,5 +1,3 @@
-[![Build Status](https://dev.azure.com/apim-devops/ARM-template-generator/_apis/build/status/Master%20-%20Quality%20Gate?branchName=master)](https://dev.azure.com/apim-devops/ARM-template-generator/_build/latest?definitionId=1?branchName=master)
-
 # Azure API Management DevOps Example
 
 This repository contains examples and tools to help you achieve API DevOps with Azure API Management.
@@ -33,8 +31,6 @@ When _API developers_ finish develop and test an API, and have generated the _AP
 Once the changes are merged successfully, then _API publishers_ can deploy them to the _Production_ instance either on schedule or on request.
 
 With this approach, it is easy to migrate changes from one environment to another. Also, since different API development teams will be working on different sets of API templates and files, it also prevents them from colliding with each other.
-
-We have provided an [example](Example.md) on how to use this approach and deploy using the Azure CLI.
 
 We realize our customers bring a wide range of engineering cultures and existing automation solutions. The approach proposed here is not meant to be a one-size-fits-all solution. That's the reason we created this repository and open sourced everything, so that you can extend and custom the solution.
 
