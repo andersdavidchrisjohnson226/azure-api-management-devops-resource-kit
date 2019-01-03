@@ -1,6 +1,5 @@
 using McMaster.Extensions.CommandLineUtils;
 using Colors.Net;
-using System;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
@@ -19,8 +18,8 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
             this.OnExecute(async () =>
             {
                 // convert config file to CreatorConfig class
-                FileReader fileReader = new FileReader();
-                CreatorConfig creatorConfig = await fileReader.ConvertConfigYAMLToCreatorConfigAsync(configFile.Value());
+                YAMLReader yamlReader = new YAMLReader();
+                CreatorConfig creatorConfig = yamlReader.ConvertConfigYAMLToCreatorConfig(configFile.Value());
 
                 // ensure required parameters have been passed in
                 if (creatorConfig.outputLocation == null)
@@ -48,21 +47,14 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                     // required parameters have been supplied
 
                     // initialize helper classes
-                    APIVersionSetTemplateCreator apiVersionSetTemplateCreator = new APIVersionSetTemplateCreator();
                     APITemplateCreator apiTemplateCreator = new APITemplateCreator();
                     ARMTemplateWriter armTemplateWriter = new ARMTemplateWriter();
 
                     // create templates from provided configuration
-                    APIVersionSetTemplate apiVersionSetTemplate = creatorConfig.apiVersionSet != null ? apiVersionSetTemplateCreator.CreateAPIVersionSetTemplate(creatorConfig) : null;
-                    APITemplate initialAPITemplate = await apiTemplateCreator.CreateInitialAPITemplateAsync(creatorConfig);
-                    APITemplate subsequentAPITemplate = apiTemplateCreator.CreateSubsequentAPITemplate(creatorConfig);
+                    APITemplate apiTemplate = await apiTemplateCreator.CreateAPITemplateAsync(creatorConfig);
 
                     // write templates to outputLocation
-                    if (apiVersionSetTemplate != null) {
-                        armTemplateWriter.WriteJSONToFile(apiVersionSetTemplate, String.Concat(creatorConfig.outputLocation, @"\APIVersionSetTemplate.json"));
-                    }
-                    armTemplateWriter.WriteJSONToFile(initialAPITemplate, String.Concat(creatorConfig.outputLocation, @"\InitialAPITemplate.json"));
-                    armTemplateWriter.WriteJSONToFile(subsequentAPITemplate, String.Concat(creatorConfig.outputLocation, @"\SubsequentAPITemplate.json"));
+                    armTemplateWriter.WriteAPITemplateToFile(apiTemplate, creatorConfig.outputLocation);
                     ColoredConsole.WriteLine("Templates written to output location");
                 }
                 return 0;
