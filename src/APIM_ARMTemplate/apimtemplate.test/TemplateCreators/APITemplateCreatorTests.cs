@@ -1,6 +1,6 @@
-﻿using System.IO;
+﻿using System;
 using Xunit;
-using Newtonsoft.Json.Linq;
+using McMaster.Extensions.CommandLineUtils;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
