@@ -1,12 +1,14 @@
 version: 0.0.1
 apiVersionSet:
     id: 1b3dee
+    displayName: myAPIVersionSet
     description: a description
     versioningScheme: Query
     versionQueryName: versionQuery
     versionHeaderName: versionHeader
 api:
-  policy: conf-api-policy.xml
+  openApiSpec: https://serverlessohmanagementapi.trafficmanager.net/api/definition
+  policy: C:\Users\lucashh\Desktop\Projects\APIM-ARM\ExampleInputs\policies\apipolicy.xml
   suffix: conf
   versionSetId: 1b3dee
   apiVersion: v2
@@ -15,9 +17,9 @@ api:
   revisionDescription: rDesc
   operations:
     getSessions: 
-      policy: conf-api-get-sessions-policy.xml
+      policy: https://lucasyamlblob.blob.core.windows.net/yaml/apipolicy.xml
     postSessions: 
-      policy: https://contoso.com/conf-api-post-sessions-policy.xml
+      policy: https://lucasyamlblob.blob.core.windows.net/yaml/apipolicy.xml
   authenticationSettings:
     subscriptionKeyRequired: false
     oAuth2:

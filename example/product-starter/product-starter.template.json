@@ -1,11 +1,15 @@
 {
-    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "$schema":
+        "https://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
     "contentVersion": "1.0.0.0",
     "parameters": {
         "ApimServiceName": {
+            "type": "string"
+        },
+        "repoBaseUrl":{
             "type": "string",
             "metadata": {
-                "description": "The name of the API Management"
+                "description": "Base URL of the repository"
             }
         }
     },
@@ -13,12 +17,14 @@
     "resources": [
         {
             "type": "Microsoft.ApiManagement/service/products",
-            "name": "[concat(parameters('ApimServiceName'), '/starter')]",
+            "name":
+                "[concat(parameters('ApimServiceName'), '/starter')]",
             "apiVersion": "2018-01-01",
             "scale": null,
             "properties": {
                 "displayName": "Starter",
-                "description": "Include 3 APIs. Limited to 1 subscription per developer. Throttled at 3 calls per 10 second.",
+                "description":
+                    "Include 3 APIs. Limited to 1 subscription per developer. Throttled at 3 calls per 10 second.",
                 "terms": null,
                 "subscriptionRequired": true,
                 "approvalRequired": true,
@@ -28,11 +34,12 @@
         },
         {
             "type": "Microsoft.ApiManagement/service/products/policies",
-            "name": "[concat(parameters('ApimServiceName'), '/starter/policy')]",
+            "name":
+                "[concat(parameters('ApimServiceName'), '/starter/policy')]",
             "apiVersion": "2018-01-01",
             "properties": {
-                "policyContent": "<policies><inbound><rate-limit calls=\"3\" renewal-period=\"10\" /><base /></inbound><outbound><base /></outbound><backend><base /></backend><on-error><base /></on-error></policies>",
-                "contentFormat": "rawxml"
+                "policyContent": "[concat(parameters('repoBaseUrl'), '/product-starter/product-starter.policy.xml')]",
+                "contentFormat": "rawxml-link"
             },
             "dependsOn": [
                 "[resourceId('Microsoft.ApiManagement/service/products', parameters('ApimServiceName'), 'starter')]"
