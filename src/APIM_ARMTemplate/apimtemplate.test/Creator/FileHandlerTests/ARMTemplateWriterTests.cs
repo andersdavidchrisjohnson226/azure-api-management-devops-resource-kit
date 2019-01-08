@@ -17,7 +17,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                    "..", Path.DirectorySeparatorChar,
                    "Creator", Path.DirectorySeparatorChar,
                    "example.json");
-            APITemplateResource testObject = new APITemplateResource() { apiVersion = "" };
+            APITemplate testObject = new APITemplate() { apiVersion = "" };
             JObject testJSON = JObject.FromObject(testObject);
 
             // delete existing file if exists
