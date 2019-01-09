@@ -1,5 +1,7 @@
 using McMaster.Extensions.CommandLineUtils;
 using Colors.Net;
+using System;
+using System.Collections.Generic;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
@@ -18,8 +20,8 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
             this.OnExecute(async () =>
             {
                 // convert config file to CreatorConfig class
-                YAMLReader yamlReader = new YAMLReader();
-                CreatorConfig creatorConfig = yamlReader.ConvertConfigYAMLToCreatorConfig(configFile.Value());
+                FileReader fileReader = new FileReader();
+                CreatorConfig creatorConfig = await fileReader.ConvertConfigYAMLToCreatorConfigAsync(configFile.Value());
 
                 // ensure required parameters have been passed in
                 if (creatorConfig.outputLocation == null)
@@ -47,14 +49,38 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                     // required parameters have been supplied
 
                     // initialize helper classes
-                    APITemplateCreator apiTemplateCreator = new APITemplateCreator();
+                    TemplateCreator templateCreator = new TemplateCreator();
+                    APIVersionSetTemplateCreator apiVersionSetTemplateCreator = new APIVersionSetTemplateCreator(templateCreator);
+                    APITemplateCreator apiTemplateCreator = new APITemplateCreator(templateCreator, fileReader);
+                    PolicyTemplateCreator policyTemplateCreator = new PolicyTemplateCreator(templateCreator, fileReader);
                     ARMTemplateWriter armTemplateWriter = new ARMTemplateWriter();
 
                     // create templates from provided configuration
-                    APITemplate apiTemplate = await apiTemplateCreator.CreateAPITemplateAsync(creatorConfig);
+                    Template apiVersionSetTemplate = creatorConfig.apiVersionSet != null ? apiVersionSetTemplateCreator.CreateAPIVersionSetTemplate(creatorConfig) : null;
+                    Template initialAPITemplate = apiTemplateCreator.CreateInitialAPITemplateAsync(creatorConfig);
+                    Template subsequentAPITemplate = await apiTemplateCreator.CreateSubsequentAPITemplate(creatorConfig);
+                    Template apiPolicyTemplate = creatorConfig.api.policy != null ? await policyTemplateCreator.CreateAPIPolicyAsync(creatorConfig) : null;
+                    List<Template> operationPolicyTemplates = await policyTemplateCreator.CreateOperationPolicies(creatorConfig);
 
                     // write templates to outputLocation
-                    armTemplateWriter.WriteAPITemplateToFile(apiTemplate, creatorConfig.outputLocation);
+                    if (apiVersionSetTemplate != null)
+                    {
+                        armTemplateWriter.WriteJSONToFile(apiVersionSetTemplate, String.Concat(creatorConfig.outputLocation, @"\APIVersionSetTemplate.json"));
+                    }
+                    armTemplateWriter.WriteJSONToFile(initialAPITemplate, String.Concat(creatorConfig.outputLocation, @"\InitialAPITemplate.json"));
+                    armTemplateWriter.WriteJSONToFile(subsequentAPITemplate, String.Concat(creatorConfig.outputLocation, @"\SubsequentAPITemplate.json"));
+                    if (apiPolicyTemplate != null)
+                    {
+                        armTemplateWriter.WriteJSONToFile(apiPolicyTemplate, String.Concat(creatorConfig.outputLocation, @"\APIPolicyTemplate.json"));
+                    }
+                    if (operationPolicyTemplates.Count > 0)
+                    {
+                        int count = 0;
+                        foreach (Template operationPolicyTemplate in operationPolicyTemplates)
+                        {
+                            armTemplateWriter.WriteJSONToFile(operationPolicyTemplate, String.Concat(creatorConfig.outputLocation, $@"\OperationPolicyTemplate-{++count}.json"));
+                        }
+                    }
                     ColoredConsole.WriteLine("Templates written to output location");
                 }
                 return 0;
