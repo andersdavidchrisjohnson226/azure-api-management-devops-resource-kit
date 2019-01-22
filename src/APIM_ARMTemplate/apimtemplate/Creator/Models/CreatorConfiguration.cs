@@ -1,8 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Collections.Generic;
 
-namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
+namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Creator
 {
     public class CLICreatorArguments
     {
@@ -12,20 +10,22 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
     public class CreatorConfig
     {
         public string version { get; set; }
-        public APITemplateVersionSet apiVersionSet { get; set; }
+        public string apimServiceName { get; set; }
+        public APIVersionSetProperties apiVersionSet { get; set; }
         public APIConfig api { get; set; }
         public string outputLocation { get; set; }
         public bool linked { get; set; }
+        public string linkedTemplatesBaseUrl { get; set; }
     }
 
     public class APIConfig
     {
+        public string name { get; set; }
         // openApiSpec file location (local or url)
         public string openApiSpec { get; set; }
         // policy file location (local or url)
         public string policy { get; set; }
         public string suffix { get; set; }
-        public string versionSetId { get; set; }
         public string apiVersion { get; set; }
         public string apiVersionDescription { get; set; }
         public string revision { get; set; }

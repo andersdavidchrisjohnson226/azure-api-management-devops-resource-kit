@@ -2,22 +2,23 @@
 using Xunit;
 using Newtonsoft.Json.Linq;
 using System;
+using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Creator;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
-    public class ARMTemplateWriterTests
+    public class FileWriterTests
     {
         [Fact]
         public void ShouldWriteJSONToFile()
         {
             // arrange
-            ARMTemplateWriter armTemplateWriter = new ARMTemplateWriter();
+            FileWriter fileWriter = new FileWriter();
             string location = String.Concat("..", Path.DirectorySeparatorChar,
                    "..", Path.DirectorySeparatorChar,
                    "..", Path.DirectorySeparatorChar,
                    "Creator", Path.DirectorySeparatorChar,
                    "example.json");
-            APITemplate testObject = new APITemplate() { apiVersion = "" };
+            APITemplateResource testObject = new APITemplateResource() { apiVersion = "" };
             JObject testJSON = JObject.FromObject(testObject);
 
             // delete existing file if exists
@@ -26,7 +27,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                 File.Delete(location);
             }
             // write new 
-            armTemplateWriter.WriteJSONToFile(testJSON, location);
+            fileWriter.WriteJSONToFile(testJSON, location);
 
             // assert
             Assert.True(File.Exists(location));
