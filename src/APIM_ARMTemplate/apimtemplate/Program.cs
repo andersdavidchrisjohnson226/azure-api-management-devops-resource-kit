@@ -33,6 +33,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                     app.ShowHelp();
                     return 1;
                 });
+
                 return app.Execute(args);
             }
             catch (Exception e)
