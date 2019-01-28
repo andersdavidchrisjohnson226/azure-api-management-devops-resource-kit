@@ -1,9 +1,12 @@
-﻿using System.Collections.Generic;
+﻿using System.IO;
+using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading.Tasks;
+using System.Linq;
 using Newtonsoft.Json;
 using Microsoft.OpenApi.Models;
 
-namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
+namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
     public class APITemplateCreator
     {
@@ -20,27 +23,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             this.productAPITemplateCreator = productAPITemplateCreator;
         }
 
-        public async Task<Template> CreateInitialAPITemplateAsync(CreatorConfig creatorConfig)
-        {
-            // create empty template
-            Template apiTemplate = this.templateCreator.CreateEmptyTemplate();
-
-            // add parameters
-            apiTemplate.parameters = new Dictionary<string, TemplateParameterProperties>
-            {
-                { "ApimServiceName", new TemplateParameterProperties(){ type = "string" } }
-            };
-
-            List<TemplateResource> resources = new List<TemplateResource>();
-            // create api resource w/ metadata
-            APITemplateResource initialAPITemplateResource = await this.CreateInitialAPITemplateResource(creatorConfig);
-            resources.Add(initialAPITemplateResource);
-
-            apiTemplate.resources = resources.ToArray();
-            return apiTemplate;
-        }
-
-        public async Task<Template> CreateSubsequentAPITemplateAsync(CreatorConfig creatorConfig)
+        public async Task<Template> CreateAPITemplateAsync(CreatorConfig creatorConfig)
         {
             // create empty template
             Template apiTemplate = this.templateCreator.CreateEmptyTemplate();
@@ -55,11 +38,13 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             string[] dependsOnSubsequentAPI = new string[] { $"[resourceId('Microsoft.ApiManagement/service/apis', parameters('ApimServiceName'), '{apiName}')]" };
 
             List<TemplateResource> resources = new List<TemplateResource>();
-            // create api resource w/ swagger content and policies
+            // create api resource with properties
+            APITemplateResource initialAPITemplateResource = await this.CreateInitialAPITemplateResource(creatorConfig);
             APITemplateResource subsequentAPITemplateResource = await this.CreateSubsequentAPITemplateResourceAsync(creatorConfig);
             PolicyTemplateResource apiPolicyResource = await this.policyTemplateCreator.CreateAPIPolicyTemplateResourceAsync(creatorConfig, dependsOnSubsequentAPI);
             List<PolicyTemplateResource> operationPolicyResources = await this.policyTemplateCreator.CreateOperationPolicyTemplateResourcesAsync(creatorConfig, dependsOnSubsequentAPI);
             List<ProductAPITemplateResource> productAPIResources = this.productAPITemplateCreator.CreateProductAPITemplateResources(creatorConfig, dependsOnSubsequentAPI);
+            resources.Add(initialAPITemplateResource);
             resources.Add(subsequentAPITemplateResource);
             resources.Add(apiPolicyResource);
             resources.AddRange(operationPolicyResources);
@@ -78,7 +63,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             // create api resource with properties
             APITemplateResource apiTemplateResource = new APITemplateResource()
             {
-                name = $"[concat(parameters('ApimServiceName'), '/{creatorConfig.api.name}')]",
+                name = $"[concat(parameters('ApimServiceName'), '/{creatorConfig.api.name}-initial')]",
                 type = "Microsoft.ApiManagement/service/apis",
                 apiVersion = "2018-01-01",
                 properties = new APITemplateProperties()
@@ -94,22 +79,11 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
                     protocols = this.CreateProtocols(doc)
                 },
                 // if the template is not linked the depends on for the apiVersionSet needs to be inlined here
-                dependsOn = new string[] { }
+                dependsOn = creatorConfig.linked == true ? new string[] { } : new string[] { $"[resourceId('Microsoft.ApiManagement/service/api-version-sets', parameters('ApimServiceName'), 'versionset')]" }
             };
-            // if the template is linked and a version set was created, the initial api depends on it
-            if (creatorConfig.linked == false && creatorConfig.apiVersionSet != null)
-            {
-                apiTemplateResource.dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/api-version-sets', parameters('ApimServiceName'), 'versionset')]" };
-            }
-            // set the version set id
             if (creatorConfig.apiVersionSet != null)
             {
                 apiTemplateResource.properties.apiVersionSetId = "[resourceId('Microsoft.ApiManagement/service/api-version-sets', parameters('ApimServiceName'), 'versionset')]";
-            }
-            else if (creatorConfig.api.apiVersionSetId != null)
-            {
-                apiTemplateResource.properties.apiVersionSetId = $"{creatorConfig.api.apiVersionSetId}";
-
             }
             return apiTemplateResource;
         }
@@ -132,14 +106,13 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
                     // supplied via optional arguments
                     path = creatorConfig.api.suffix
                 },
-                dependsOn = new string[] { }
+                dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/apis', parameters('ApimServiceName'), '{creatorConfig.api.name}-initial')]" }
             };
             return apiTemplateResource;
         }
 
         public string[] CreateProtocols(OpenApiDocument doc)
         {
-            // pull protocols from swagger OpenApiDocument
             List<string> protocols = new List<string>();
             foreach (OpenApiServer server in doc.Servers)
             {

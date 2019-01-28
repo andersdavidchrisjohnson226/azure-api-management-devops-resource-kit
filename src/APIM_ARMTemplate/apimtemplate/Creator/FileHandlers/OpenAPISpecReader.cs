@@ -3,11 +3,13 @@ using Microsoft.OpenApi.Readers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 
-namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
+namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
     public class OpenAPISpecReader
     {
@@ -51,7 +53,8 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             if (isUrl)
             {
                 return await this.ConvertRemoteURLToOpenAPISpecAsync(uriResult);
-            } else
+            }
+            else
             {
                 return this.ConvertLocalFileToOpenAPISpec(openApiSpecFileLocation);
             }

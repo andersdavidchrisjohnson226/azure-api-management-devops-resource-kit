@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using Colors.Net;
 using McMaster.Extensions.CommandLineUtils;
+using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
@@ -33,7 +34,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
                     app.ShowHelp();
                     return 1;
                 });
-
                 return app.Execute(args);
             }
             catch (Exception e)

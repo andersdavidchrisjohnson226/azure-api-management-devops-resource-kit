@@ -1,7 +1,10 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.IO;
+using System.Collections.Generic;
+using System;
 
-namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
+namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates
 {
     public class FileWriter
     {
@@ -23,8 +26,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             return new CreatorFileNames()
             {
                 apiVersionSet = $@"/versionset.template.json",
-                initialAPI = $@"/initialAPI.template.json",
-                subsequentAPI = $@"/subsequentAPI.template.json",
+                api = $@"/api.template.json",
                 master = @"/master.template.json"
             };
         }
