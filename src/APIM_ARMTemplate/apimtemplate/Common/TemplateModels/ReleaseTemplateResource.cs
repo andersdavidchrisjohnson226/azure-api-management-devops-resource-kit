@@ -1,7 +1,5 @@
-﻿
-namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common
+﻿namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common
 {
-
     public class ReleaseTemplateResource : APITemplateSubResource
     {
         public ReleasTemplateProperties properties { get; set; }

@@ -10,6 +10,13 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
 {
     public class ProductExtractor : EntityExtractor
     {
+        private FileWriter fileWriter;
+
+        public ProductExtractor(FileWriter fileWriter)
+        {
+            this.fileWriter = fileWriter;
+        }
+
         public async Task<string> GetProducts(string ApiManagementName, string ResourceGroupName)
         {
             (string azToken, string azSubId) = await auth.GetAccessToken();
@@ -30,11 +37,21 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
             return await CallApiManagement(azToken, requestUrl);
         }
 
-        public async Task<Template> GenerateProductsARMTemplate(string apimname, string resourceGroup, string singleApiName, List<TemplateResource> apiTemplateResources)
+        public async Task<string> GetProductPolicy(string ApiManagementName, string ResourceGroupName, string ProductName)
+        {
+            (string azToken, string azSubId) = await auth.GetAccessToken();
+
+            string requestUrl = string.Format("{0}/subscriptions/{1}/resourceGroups/{2}/providers/Microsoft.ApiManagement/service/{3}/products/{4}/policies/policy?api-version={5}",
+               baseUrl, azSubId, ResourceGroupName, ApiManagementName, ProductName, GlobalConstants.APIVersion);
+
+            return await CallApiManagement(azToken, requestUrl);
+        }
+
+        public async Task<Template> GenerateProductsARMTemplate(string apimname, string resourceGroup, string singleApiName, List<TemplateResource> apiTemplateResources, string policyXMLBaseUrl, string fileFolder)
         {
             Console.WriteLine("------------------------------------------");
             Console.WriteLine("Extracting products from service");
-            Template armTemplate = GenerateEmptyTemplateWithParameters();
+            Template armTemplate = GenerateEmptyTemplateWithParameters(policyXMLBaseUrl);
 
             // isolate product api associations in the case of a single api extraction
             var productAPIResources = apiTemplateResources.Where(resource => resource.type == ResourceTypeConstants.ProductAPI);
@@ -65,6 +82,33 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                 {
                     Console.WriteLine("'{0}' Product found", productName);
                     templateResources.Add(productsTemplateResource);
+
+                    // add product policy resource to template
+                    try
+                    {
+                        string productPolicy = await GetProductPolicy(apimname, resourceGroup, productName);
+                        Console.WriteLine($" - Product policy found for {productName} product");
+                        PolicyTemplateResource productPolicyResource = JsonConvert.DeserializeObject<PolicyTemplateResource>(productPolicy);
+                        productPolicyResource.name = $"[concat(parameters('ApimServiceName'), '/{productName}/policy')]";
+                        productPolicyResource.apiVersion = GlobalConstants.APIVersion;
+                        productPolicyResource.scale = null;
+                        productPolicyResource.dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/products', parameters('ApimServiceName'), '{productName}')]" };
+
+                        // write policy xml content to file and point to it if policyXMLBaseUrl is provided
+                        if (policyXMLBaseUrl != null)
+                        {
+                            string policyXMLContent = productPolicyResource.properties.value;
+                            string policyFolder = String.Concat(fileFolder, $@"/policies");
+                            string productPolicyFileName = $@"/{productName}-productPolicy.xml";
+                            this.fileWriter.CreateFolderIfNotExists(policyFolder);
+                            this.fileWriter.WriteXMLToFile(policyXMLContent, String.Concat(policyFolder, productPolicyFileName));
+                            productPolicyResource.properties.format = "rawxml-link";
+                            productPolicyResource.properties.value = $"[concat(parameters('PolicyXMLBaseUrl'), '{productPolicyFileName}')]";
+                        }
+
+                        templateResources.Add(productPolicyResource);
+                    }
+                    catch (Exception) { }
                 }
             }
 
