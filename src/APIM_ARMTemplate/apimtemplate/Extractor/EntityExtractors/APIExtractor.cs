@@ -10,13 +10,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
 {
     public class APIExtractor : EntityExtractor
     {
-        private FileWriter fileWriter;
-
-        public APIExtractor(FileWriter fileWriter)
-        {
-            this.fileWriter = fileWriter;
-        }
-
         public async Task<string> GetAPIOperations(string ApiManagementName, string ResourceGroupName, string ApiName)
         {
             (string azToken, string azSubId) = await auth.GetAccessToken();
@@ -117,12 +110,12 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
             return await CallApiManagement(azToken, requestUrl);
         }
 
-        public async Task<Template> GenerateAPIsARMTemplate(string apimname, string resourceGroup, string singleApiName, string policyXMLBaseUrl, string fileFolder)
+        public async Task<Template> GenerateAPIsARMTemplate(string apimname, string resourceGroup, string fileFolder, string singleApiName)
         {
             // pull all apis from service
             string apis = await GetAPIs(apimname, resourceGroup);
             // initialize arm template
-            Template armTemplate = GenerateEmptyTemplateWithParameters(policyXMLBaseUrl);
+            Template armTemplate = GenerateEmptyTemplateWithParameters();
 
             JObject oApi = JObject.Parse(apis);
             oApi = FormatoApi(singleApiName, oApi);
@@ -235,18 +228,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                         operationPolicyResource.scale = null;
                         operationPolicyResource.dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('ApimServiceName'), '{oApiName}', '{operationResourceName}')]" };
 
-                        // write policy xml content to file and point to it if policyXMLBaseUrl is provided
-                        if (policyXMLBaseUrl != null)
-                        {
-                            string policyXMLContent = operationPolicyResource.properties.value;
-                            string policyFolder = String.Concat(fileFolder, $@"/policies");
-                            string operationPolicyFileName = $@"/{operationName}-operationPolicy.xml";
-                            this.fileWriter.CreateFolderIfNotExists(policyFolder);
-                            this.fileWriter.WriteXMLToFile(policyXMLContent, String.Concat(policyFolder, operationPolicyFileName));
-                            operationPolicyResource.properties.format = "rawxml-link";
-                            operationPolicyResource.properties.value = $"[concat(parameters('PolicyXMLBaseUrl'), '{operationPolicyFileName}')]";
-                        }
-
                         templateResources.Add(operationPolicyResource);
                     }
                     catch (Exception) { }
@@ -265,17 +246,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                     apiPoliciesResource.name = $"[concat(parameters('ApimServiceName'), '/{oApiName}/{apiPoliciesResource.name}')]";
                     apiPoliciesResource.dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/apis', parameters('ApimServiceName'), '{apiName}')]" };
 
-                    // write policy xml content to file and point to it if policyXMLBaseUrl is provided
-                    if (policyXMLBaseUrl != null)
-                    {
-                        string policyXMLContent = apiPoliciesResource.properties.value;
-                        string policyFolder = String.Concat(fileFolder, $@"/policies");
-                        string apiPolicyFileName = $@"/{apiName}-apiPolicy.xml";
-                        this.fileWriter.CreateFolderIfNotExists(policyFolder);
-                        this.fileWriter.WriteXMLToFile(policyXMLContent, String.Concat(policyFolder, apiPolicyFileName));
-                        apiPoliciesResource.properties.format = "rawxml-link";
-                        apiPoliciesResource.properties.value = $"[concat(parameters('PolicyXMLBaseUrl'), '{apiPolicyFileName}')]";
-                    }
                     templateResources.Add(apiPoliciesResource);
                 }
                 catch (Exception) { }
@@ -295,17 +265,12 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                         Console.WriteLine("'{0}' Product association found", apiProductName);
 
                         // convert returned api product associations to template resource class
-                        ProductAPITemplateResource productAPIResource = JsonConvert.DeserializeObject<ProductAPITemplateResource>(apiProducts);
+                        ProductAPITemplateResource productAPIResource = JsonConvert.DeserializeObject<ProductAPITemplateResource>(item.ToString());
                         productAPIResource.type = ResourceTypeConstants.ProductAPI;
                         productAPIResource.name = $"[concat(parameters('ApimServiceName'), '/{apiProductName}/{oApiName}')]";
                         productAPIResource.apiVersion = GlobalConstants.APIVersion;
                         productAPIResource.scale = null;
                         productAPIResource.dependsOn = new string[] { $"[resourceId('Microsoft.ApiManagement/service/apis', parameters('ApimServiceName'), '{oApiName}')]" };
-                        // deployment throws errors if resource does not have a properties object
-                        if (productAPIResource.properties == null)
-                        {
-                            productAPIResource.properties = new ProductAPITemplateProperties();
-                        }
 
                         templateResources.Add(productAPIResource);
                     }

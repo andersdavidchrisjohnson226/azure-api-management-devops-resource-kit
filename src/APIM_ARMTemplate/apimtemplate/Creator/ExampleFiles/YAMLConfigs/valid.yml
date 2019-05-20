@@ -15,9 +15,6 @@ apiVersionSets:
       versionHeaderName: versionHeader
 apis:
     - name: myAPI
-      type: http
-      description: myFirstAPI
-      serviceUrl: http://myApiBackendUrl.com
       openApiSpec: C:\Users\myUsername\Projects\azure-api-management-devops-example\src\APIM_ARMTemplate\apimtemplate\Creator\ExampleFile\OpenApiSpecs\swaggerPetstore.json
       policy: C:\Users\myUsername\Projects\azure-api-management-devops-example\src\APIM_ARMTemplate\apimtemplate\Creator\ExampleFiles\XMLPolicies\apiPolicyHeaders.xml
       suffix: conf
@@ -26,8 +23,8 @@ apis:
       apiVersion: v1
       apiVersionDescription: My first version
       apiVersionSetId: myAPIVersionSetID
-      apiRevision: 1
-      apiRevisionDescription: My first revision
+      revision: 1
+      revisionDescription: My first revision
       operations:
         addPet:
           policy: C:\Users\myUsername\Projects\azure-api-management-devops-example\src\APIM_ARMTemplate\apimtemplate\Creator\ExampleFile\XMLPolicies\operationRateLimit.xml
@@ -72,7 +69,6 @@ products:
       approvalRequired: true
       subscriptionsLimit: 1
       state: notPublished
-      policy: C:\Users\myUsername\Projects\azure-api-management-devops-example\src\APIM_ARMTemplate\apimtemplate\Creator\ExampleFile\XMLPolicies\productSetBodyBasic.xml   # Optional, can be url or local file
 loggers:
     - name: myAppInsights
       loggerType: applicationInsights
