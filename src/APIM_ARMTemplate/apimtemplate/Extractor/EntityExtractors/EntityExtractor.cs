@@ -28,11 +28,25 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
             }
         }
 
-        public Template GenerateEmptyTemplateWithParameters()
+        public Template GenerateEmptyTemplate()
         {
             TemplateCreator templateCreator = new TemplateCreator();
             Template armTemplate = templateCreator.CreateEmptyTemplate();
+            return armTemplate;
+        }
+
+        public Template GenerateEmptyTemplateWithParameters(string policyXMLBaseUrl)
+        {
+            Template armTemplate = GenerateEmptyTemplate();
             armTemplate.parameters = new Dictionary<string, TemplateParameterProperties> { { "ApimServiceName", new TemplateParameterProperties() { type = "string" } } };
+            if (policyXMLBaseUrl != null)
+            {
+                TemplateParameterProperties policyTemplateBaseUrlParameterProperties = new TemplateParameterProperties()
+                {
+                    type = "string"
+                };
+                armTemplate.parameters.Add("PolicyXMLBaseUrl", policyTemplateBaseUrlParameterProperties);
+            }
             return armTemplate;
         }
     }
