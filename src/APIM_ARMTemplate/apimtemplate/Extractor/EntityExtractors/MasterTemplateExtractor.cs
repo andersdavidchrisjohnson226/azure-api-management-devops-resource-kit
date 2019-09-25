@@ -133,8 +133,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                     },
                     parameters = new Dictionary<string, TemplateParameterProperties>
                     {
-                        { "ApimServiceName", new TemplateParameterProperties(){ value = "[parameters('ApimServiceName')]" } },
-                        { "PolicyXMLBaseUrl", new TemplateParameterProperties(){ value = "[parameters('PolicyXMLBaseUrl')]" } }                        
+                        { "ApimServiceName", new TemplateParameterProperties(){ value = "[parameters('ApimServiceName')]" } }
                     }
                 },
                 dependsOn = dependsOn
