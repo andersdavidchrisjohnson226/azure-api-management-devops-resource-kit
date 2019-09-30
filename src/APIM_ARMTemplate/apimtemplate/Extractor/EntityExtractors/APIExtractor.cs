@@ -192,23 +192,35 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
                     operationResource.apiVersion = GlobalConstants.APIVersion;
                     operationResource.scale = null;
 
-                    // add operation dependencies and fix sample value if necessary
+                    // add api and schemas to operation dependsOn, if necessary
                     List<string> operationDependsOn = new List<string>() { $"[resourceId('Microsoft.ApiManagement/service/apis', parameters('ApimServiceName'), '{oApiName}')]" };
                     foreach (OperationTemplateRepresentation operationTemplateRepresentation in operationResource.properties.request.representations)
                     {
-                        AddSchemaDependencyToOperationIfNecessary(oApiName, operationDependsOn, operationTemplateRepresentation);
-                        ArmEscapeSampleValueIfNecessary(operationTemplateRepresentation);
+                        if (operationTemplateRepresentation.schemaId != null)
+                        {
+                            string dependsOn = $"[resourceId('Microsoft.ApiManagement/service/apis/schemas', parameters('ApimServiceName'), '{oApiName}', '{operationTemplateRepresentation.schemaId}')]";
+                            // add value to list if schema has not already been added
+                            if (!operationDependsOn.Exists(o => o == dependsOn))
+                            {
+                                operationDependsOn.Add(dependsOn);
+                            }
+                        }
                     }
-
                     foreach (OperationsTemplateResponse operationTemplateResponse in operationResource.properties.responses)
                     {
                         foreach (OperationTemplateRepresentation operationTemplateRepresentation in operationTemplateResponse.representations)
                         {
-                            AddSchemaDependencyToOperationIfNecessary(oApiName, operationDependsOn, operationTemplateRepresentation);
-                            ArmEscapeSampleValueIfNecessary(operationTemplateRepresentation);
+                            if (operationTemplateRepresentation.schemaId != null)
+                            {
+                                string dependsOn = $"[resourceId('Microsoft.ApiManagement/service/apis/schemas', parameters('ApimServiceName'), '{oApiName}', '{operationTemplateRepresentation.schemaId}')]";
+                                // add value to list if schema has not already been added
+                                if (!operationDependsOn.Exists(o => o == dependsOn))
+                                {
+                                    operationDependsOn.Add(dependsOn);
+                                }
+                            }
                         }
                     }
-
                     operationResource.dependsOn = operationDependsOn.ToArray();
                     templateResources.Add(operationResource);
 
@@ -330,28 +342,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
             return armTemplate;
         }
 
-        private static void ArmEscapeSampleValueIfNecessary(OperationTemplateRepresentation operationTemplateRepresentation)
-        {
-            if (!string.IsNullOrWhiteSpace(operationTemplateRepresentation.sample) && operationTemplateRepresentation.contentType == "application/json" && JToken.Parse(operationTemplateRepresentation.sample).Type == JTokenType.Array)
-            {
-                operationTemplateRepresentation.sample = "[" + operationTemplateRepresentation.sample;
-            }
-        }
-
-        private static void AddSchemaDependencyToOperationIfNecessary(string oApiName, List<string> operationDependsOn, OperationTemplateRepresentation operationTemplateRepresentation)
-        {
-            if (operationTemplateRepresentation.schemaId != null)
-            {
-                string dependsOn = $"[resourceId('Microsoft.ApiManagement/service/apis/schemas', parameters('ApimServiceName'), '{oApiName}', '{operationTemplateRepresentation.schemaId}')]";
-                // add value to list if schema has not already been added
-                if (!operationDependsOn.Exists(o => o == dependsOn))
-                {
-                    operationDependsOn.Add(dependsOn);
-                }
-            }
-        }
-
-        private static JObject FormatoApi(string singleApiName, JObject oApi)
+        public static JObject FormatoApi(string singleApiName, JObject oApi)
         {
             if (singleApiName != null)
             {
@@ -373,7 +364,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Extract
             return oApi;
         }
 
-        private async Task<List<TemplateResource>> GenerateSchemasARMTemplate(string apimServiceName, string apiName, string resourceGroup, string fileFolder)
+        public async Task<List<TemplateResource>> GenerateSchemasARMTemplate(string apimServiceName, string apiName, string resourceGroup, string fileFolder)
         {
             List<TemplateResource> templateResources = new List<TemplateResource>();
 
