@@ -1,4 +1,3 @@
-
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common
 {
     internal static class GlobalConstants
@@ -11,8 +10,8 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common
         public const string ExtractName = "extract";
         public const string ExtractDescription = "Extract an existing API Management instance";
 
-        public const string APIVersion = "2019-01-01";
-        public const string LinkedAPIVersion = "2018-05-01";
+        public const string APIVersion = "2020-06-01-preview";
+        public const string LinkedAPIVersion = "2020-06-01";
         public const int NumOfRecords = 100;
 
         public const string azAccessToken = "account get-access-token --query \"accessToken\" --output json";
@@ -21,16 +20,17 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common
 
     public static class ParameterNames
     {
-        public const string ApiLoggerId = "ApiLoggerId";
-        public const string NamedValues = "NamedValues";
-        public const string LoggerResourceId = "LoggerResourceId";
+        public const string ApiLoggerId = "apiLoggerId";
+        public const string NamedValues = "namedValues";
+        public const string LoggerResourceId = "loggerResourceId";
         public const string ServiceUrl = "serviceUrl";
-        public const string PolicyXMLSasToken = "PolicyXMLSasToken";
-        public const string PolicyXMLBaseUrl = "PolicyXMLBaseUrl";
-        public const string LinkedTemplatesUrlQueryString = "LinkedTemplatesUrlQueryString";
-        public const string LinkedTemplatesSasToken = "LinkedTemplatesSasToken";
-        public const string ApimServiceName = "ApimServiceName";
-        public const string LinkedTemplatesBaseUrl = "LinkedTemplatesBaseUrl";
+        public const string PolicyXMLSasToken = "policyXMLSasToken";
+        public const string PolicyXMLBaseUrl = "policyXMLBaseUrl";
+        public const string LinkedTemplatesUrlQueryString = "linkedTemplatesUrlQueryString";
+        public const string LinkedTemplatesSasToken = "linkedTemplatesSasToken";
+        public const string ApimServiceName = "apimServiceName";
+        public const string LoggerName = "loggerName";
+        public const string LinkedTemplatesBaseUrl = "linkedTemplatesBaseUrl";
     }
 
     public static class ParameterPrefix
