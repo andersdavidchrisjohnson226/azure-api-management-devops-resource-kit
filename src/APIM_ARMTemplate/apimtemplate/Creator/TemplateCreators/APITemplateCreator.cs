@@ -4,7 +4,6 @@ using System;
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common;
 using apimtemplate.Creator.Utilities;
 using System.Net;
-using System.Linq;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
 {
@@ -27,37 +26,38 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             this.releaseTemplateCreator = releaseTemplateCreator;
         }
 
-        public async Task<List<Template>> CreateAPITemplatesAsync(APIConfig api, bool mergeTemplates = false)
+        public async Task<List<Template>> CreateAPITemplatesAsync(APIConfig api)
         {
             // determine if api needs to be split into multiple templates
             bool isSplit = isSplitAPI(api);
 
-            // update api name if necessary (apiRevision > 1 and isCurrent = true)
+            // update api name if necessary (apiRevision > 1 and isCurrent = true) 
             int revisionNumber = 0;
             if (Int32.TryParse(api.apiRevision, out revisionNumber))
             {
-                if (revisionNumber > 1 && api.isCurrent)
+                if (revisionNumber > 1 && api.isCurrent == true)
                 {
+                    string currentAPIName = api.name;
                     api.name += $";rev={revisionNumber}";
                 }
             }
 
             List<Template> apiTemplates = new List<Template>();
-            if (isSplit)
+            if (isSplit == true)
             {
                 // create 2 templates, an initial template with metadata and a subsequent template with the swagger content
-                apiTemplates.Add(await CreateAPITemplateAsync(api, isSplit, true, mergeTemplates));
-                apiTemplates.Add(await CreateAPITemplateAsync(api, isSplit, false, mergeTemplates));
+                apiTemplates.Add(await CreateAPITemplateAsync(api, isSplit, true));
+                apiTemplates.Add(await CreateAPITemplateAsync(api, isSplit, false));
             }
             else
             {
-                // create a unified template that includes both the metadata and swagger content
+                // create a unified template that includes both the metadata and swagger content 
                 apiTemplates.Add(await CreateAPITemplateAsync(api, isSplit, false));
             }
             return apiTemplates;
         }
 
-        public async Task<Template> CreateAPITemplateAsync(APIConfig api, bool isSplit, bool isInitial, bool mergeTemplates = false)
+        public async Task<Template> CreateAPITemplateAsync(APIConfig api, bool isSplit, bool isInitial)
         {
             // create empty template
             Template apiTemplate = CreateEmptyTemplate();
@@ -65,19 +65,17 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             // add parameters
             apiTemplate.parameters = new Dictionary<string, TemplateParameterProperties>
             {
-                { ParameterNames.ApimServiceName, new TemplateParameterProperties(){ type = "string" } },
-                { ParameterNames.ServiceUrl, new TemplateParameterProperties(){ type = "string", defaultValue = api.serviceUrl } }
+                { ParameterNames.ApimServiceName, new TemplateParameterProperties(){ type = "string" } }
             };
 
             List<TemplateResource> resources = new List<TemplateResource>();
-            // create api resource
-            APITemplateResource apiTemplateResource = await this.CreateAPITemplateResourceAsync(api, isSplit, isInitial, mergeTemplates);
+            // create api resource 
+            APITemplateResource apiTemplateResource = await this.CreateAPITemplateResourceAsync(api, isSplit, isInitial);
             resources.Add(apiTemplateResource);
             // add the api child resources (api policies, diagnostics, etc) if this is the unified or subsequent template
             if (!isSplit || !isInitial)
             {
                 resources.AddRange(CreateChildResourceTemplates(api));
-                if (api.diagnostic != null) apiTemplate.parameters.Add(ParameterNames.LoggerName, new TemplateParameterProperties { type = "string", defaultValue = api.diagnostic.loggerId });
             }
             apiTemplate.resources = resources.ToArray();
 
@@ -93,10 +91,10 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             PolicyTemplateResource apiPolicyResource = api.policy != null ? this.policyTemplateCreator.CreateAPIPolicyTemplateResource(api, dependsOn) : null;
             List<PolicyTemplateResource> operationPolicyResources = api.operations != null ? this.policyTemplateCreator.CreateOperationPolicyTemplateResources(api, dependsOn) : null;
             List<ProductAPITemplateResource> productAPIResources = api.products != null ? this.productAPITemplateCreator.CreateProductAPITemplateResources(api, dependsOn) : null;
-            List<TagAPITemplateResource> tagAPIResources = api.tags != null ? this.tagAPITemplateCreator.CreateTagAPITemplateResources(api, dependsOn) : null;
+            List<TagAPITemplateResource> tagAPIResources = api.tags != null ? this.tagAPITemplateCreator.CreateTagAPITemplateResources(api,dependsOn) : null;
             DiagnosticTemplateResource diagnosticTemplateResource = api.diagnostic != null ? this.diagnosticTemplateCreator.CreateAPIDiagnosticTemplateResource(api, dependsOn) : null;
             // add release resource if the name has been appended with ;rev{revisionNumber}
-            ReleaseTemplateResource releaseTemplateResource = api.name.Contains(";rev") ? this.releaseTemplateCreator.CreateAPIReleaseTemplateResource(api, dependsOn) : null;
+            ReleaseTemplateResource releaseTemplateResource = api.name.Contains(";rev") == true ? this.releaseTemplateCreator.CreateAPIReleaseTemplateResource(api, dependsOn) : null;
 
             // add resources if not null
             if (apiPolicyResource != null) resources.Add(apiPolicyResource);
@@ -109,7 +107,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
             return resources;
         }
 
-        public async Task<APITemplateResource> CreateAPITemplateResourceAsync(APIConfig api, bool isSplit, bool isInitial, bool mergeTemplates = false)
+        public async Task<APITemplateResource> CreateAPITemplateResourceAsync(APIConfig api, bool isSplit, bool isInitial)
         {
             // create api resource
             APITemplateResource apiTemplateResource = new APITemplateResource()
@@ -121,12 +119,12 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
                 dependsOn = new string[] { }
             };
 
-            // add properties depending on whether the template is the initial, subsequent, or unified
+            // add properties depending on whether the template is the initial, subsequent, or unified 
             if (!isSplit || !isInitial)
             {
                 // add metadata properties for initial and unified templates
                 apiTemplateResource.properties.apiVersion = api.apiVersion;
-                apiTemplateResource.properties.serviceUrl = $"[parameters('{ParameterNames.ServiceUrl}')]";
+                apiTemplateResource.properties.serviceUrl = api.serviceUrl;
                 apiTemplateResource.properties.type = api.type;
                 apiTemplateResource.properties.apiType = api.type;
                 apiTemplateResource.properties.description = api.description;
@@ -223,15 +221,11 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
                     // point to the supplied version set if the apiVersionSetId is provided
                     apiTemplateResource.properties.apiVersionSetId = $"[resourceId('Microsoft.ApiManagement/service/apiVersionSets', parameters('{ParameterNames.ApimServiceName}'), '{api.apiVersionSetId}')]";
                 }
-                apiTemplateResource.properties.apiVersion = api.apiVersion;
                 apiTemplateResource.properties.format = format;
                 apiTemplateResource.properties.value = value;
                 apiTemplateResource.properties.path = api.suffix;
-                apiTemplateResource.properties.serviceUrl = $"[parameters('{ParameterNames.ServiceUrl}')]";
-                if (mergeTemplates)
-                {
-                    apiTemplateResource.dependsOn = apiTemplateResource.dependsOn.Append($"[resourceId('Microsoft.ApiManagement/service/apiVersionSets', parameters('{ParameterNames.ApimServiceName}'), '{api.apiVersionSetId}')]").ToArray();
-                }
+                apiTemplateResource.properties.serviceUrl = api.serviceUrl;
+               
             }
             return apiTemplateResource;
         }
@@ -259,31 +253,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Create
         {
             // the api needs to be split into multiple templates if the user has supplied a version or version set - deploying swagger related properties at the same time as api version related properties fails, so they must be written and deployed separately
             return apiConfig.apiVersion != null || apiConfig.apiVersionSetId != null || (apiConfig.authenticationSettings != null && apiConfig.authenticationSettings.oAuth2 != null && apiConfig.authenticationSettings.oAuth2.authorizationServerId != null);
-        }
-
-        public async Task MergeApiTemplates(List<Template> sourceTemplates, List<Template> finalTemplates)
-        {
-            await Task.CompletedTask;
-
-            foreach (var template in sourceTemplates)
-            {
-                var apiResource = template.resources.FirstOrDefault(resource => resource.type == ResourceTypeConstants.API) as APITemplateResource;
-                var destinationTemplate = apiResource.properties.value != null ? finalTemplates.First() : finalTemplates.Last();
-                if (destinationTemplate.parameters == null) destinationTemplate.parameters = new Dictionary<string, TemplateParameterProperties>();
-
-                //Merge parameters
-                foreach (var parameter in template.parameters)
-                {
-                    if (destinationTemplate.parameters.ContainsKey(parameter.Key)) continue;
-                    destinationTemplate.parameters.Add(parameter.Key, parameter.Value);
-                }
-
-                // Merge resources
-                var resources = destinationTemplate.resources.ToList();
-                resources.AddRange(template.resources);
-
-                destinationTemplate.resources = resources.ToArray();
-            }
         }
     }
 }
