@@ -30,7 +30,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Creator.Te
                     instrumentationKey = "iKey",
                     name = "credName"
                 }
-
             };
             creatorConfig.loggers.Add(logger);
 

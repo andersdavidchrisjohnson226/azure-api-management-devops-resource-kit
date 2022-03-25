@@ -299,5 +299,4 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Creator.Te
             Assert.Contains(";rev", apiTemplateResource.Name);
         }
     }
-
 }

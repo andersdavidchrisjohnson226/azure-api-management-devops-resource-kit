@@ -61,7 +61,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Creator.Te
                         } }
                     }
                 }
-
             };
             creatorConfig.backends.Add(backend);
 

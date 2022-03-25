@@ -15,7 +15,12 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Moqs.ApiCl
     class MockPolicyClient
     {
         public const string TemplateName = "name";
-        public const string GlobalPolicyContent = "<policies> my mocked policies </policies>";
+
+        public static PolicyTemplateProperties TemplateProperties = new PolicyTemplateProperties
+        {
+            Format = "rawxml",
+            PolicyContent = @"<policies> my mocked policies </policies>"
+        };
 
         public static IPolicyClient GetMockedApiClientWithDefaultValues()
         {
@@ -27,11 +32,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Moqs.ApiCl
                 {
                     Name = TemplateName,
                     Type = ResourceTypeConstants.GlobalServicePolicy,
-                    Properties = new PolicyTemplateProperties
-                    {
-                        Format = "rawxml",
-                        PolicyContent = GlobalPolicyContent
-                    }
+                    Properties = TemplateProperties
                 });
 
             mockPolicyApiClient
@@ -40,11 +41,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Moqs.ApiCl
                 {
                     Name = $"{productName}-{TemplateName}",
                     Type = ResourceTypeConstants.ProductPolicy,
-                    Properties = new PolicyTemplateProperties
-                    {
-                        Format = "rawxml",
-                        PolicyContent = GlobalPolicyContent
-                    }
+                    Properties = TemplateProperties
                 });
 
             mockPolicyApiClient
@@ -53,11 +50,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Moqs.ApiCl
                 {
                     Name = $"{apiName}-{TemplateName}",
                     Type = ResourceTypeConstants.ProductPolicy,
-                    Properties = new PolicyTemplateProperties
-                    {
-                        Format = "rawxml",
-                        PolicyContent = GlobalPolicyContent
-                    }
+                    Properties = TemplateProperties
                 });
 
             mockPolicyApiClient
@@ -66,11 +59,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Moqs.ApiCl
                 {
                     Name = $"{apiName}-{apiOperation}-{TemplateName}",
                     Type = ResourceTypeConstants.ProductPolicy,
-                    Properties = new PolicyTemplateProperties
-                    {
-                        Format = "rawxml",
-                        PolicyContent = GlobalPolicyContent
-                    }
+                    Properties = TemplateProperties
                 });
 
             return mockPolicyApiClient.Object;

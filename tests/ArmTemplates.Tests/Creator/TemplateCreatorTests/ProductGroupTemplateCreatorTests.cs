@@ -41,7 +41,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Creator.Te
 
             // assert
             Assert.Equal(count, productAPITemplateResources.Count);
-
         }
     }
 }

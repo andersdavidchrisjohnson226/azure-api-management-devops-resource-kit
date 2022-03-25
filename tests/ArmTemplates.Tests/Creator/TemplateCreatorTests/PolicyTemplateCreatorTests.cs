@@ -67,7 +67,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Tests.Creator.Te
                 SubscriptionsLimit = 1,
                 State = "state",
                 policy = "http://someurl.com"
-
             };
             creatorConfig.products.Add(product);
             string[] dependsOn = new string[] { "dependsOn" };
