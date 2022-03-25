@@ -13,14 +13,14 @@ using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Commands.Configurati
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Commands.Executors;
 using Microsoft.Extensions.Logging;
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common.Templates.Builders.Abstractions;
+using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Common.Extensions;
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Commands.Applications;
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Common.Extensions;
 using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Common.FileHandlers;
-using Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Creator.Models;
 
 namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.Applications
 {
-    public class CreateApplicationMergeTemplatesCommand : IConsoleAppCommand<CreateConsoleAppConfiguration, CreatorConfigCustom>
+    public class CreateApplicationMergeTemplatesCommand : IConsoleAppCommand<CreateConsoleAppConfiguration, CreatorConfig>
     {
         readonly ILogger<CreateApplicationCommand> logger;
         readonly CreatorExecutor creatorExecutor;
@@ -36,7 +36,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
             this.templateBuilder = templateBuilder;
         }
 
-        public async Task<CreatorConfigCustom> ParseInputConfigurationAsync(CreateConsoleAppConfiguration configuration)
+        public async Task<CreatorConfig> ParseInputConfigurationAsync(CreateConsoleAppConfiguration configuration)
         {
             if (configuration == null)
             {
@@ -49,7 +49,7 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
             }
 
             // convert config file to CreatorConfig class
-            FileReaderCustom fileReader = new FileReaderCustom();
+            FileReader fileReader = new FileReader();
             GlobalConstants.CommandStartDateTime = DateTime.Now.ToString("MMyyyydd  hh mm ss");
 
             CreatorConfig creatorConfig = await fileReader.ConvertConfigYAMLToCreatorConfigAsync(configuration.ConfigFile);
@@ -84,10 +84,10 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
             }
 
             creatorConfigurationValidator.ValidateCreatorConfig();
-            return (CreatorConfigCustom) creatorConfig;
+            return creatorConfig;
         }
 
-        public async Task ExecuteCommandAsync(Creator.Models.CreatorConfigCustom creatorConfig)
+        public async Task ExecuteCommandAsync(CreatorConfig creatorConfig)
         {
             FileReader fileReader = new FileReader();
 
@@ -143,7 +143,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
             // store name and whether the api will depend on the version set template each api necessary to build linked templates
             List<LinkedMasterTemplateAPIInformation> apiInformation = new List<LinkedMasterTemplateAPIInformation>();
             List<Template> apiTemplates = new List<Template>();
-            List<Template> apiParamtersTemplates = new List<Template>();
             Console.WriteLine("Creating API templates");
             Console.WriteLine("------------------------------------------");
 
@@ -161,12 +160,8 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
                             creatorConfig.serviceUrlParameters.Where(s => s.ApiName.Equals(api.name)).FirstOrDefault().ServiceUrl : api.serviceUrl;
                     }
                     // create api templates from provided api config - if the api config contains a supplied apiVersion, split the templates into 2 for metadata and swagger content, otherwise create a unified template
-                    List<Template> apiTemplateSet = await apiTemplateCreator.CreateAPITemplatesAsync(api, creatorConfig.templateParameters);
+                    List<Template> apiTemplateSet = await apiTemplateCreator.CreateAPITemplatesAsync(api);
                     apiTemplates.AddOrMergeRange(apiTemplateSet);
-
-                    List<Template> apiParamtersTemplateSet =  apiTemplateCreator.CreateAPIParamterTemplates(api, creatorConfig.templateParameters,  creatorConfig.apimServiceName);
-                    apiParamtersTemplates.AddOrMergeRange(apiParamtersTemplateSet);
-
                     // create the relevant info that will be needed to properly link to the api template(s) from the master template
                     apiInformation.Add(new LinkedMasterTemplateAPIInformation()
                     {
@@ -185,7 +180,6 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
                 }
             }
 
-
             apiTemplates.AddOrMergeRange(apiVersionSetsTemplate);
 
             Console.WriteLine("Creating tag template");
@@ -202,19 +196,14 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
                 Template masterTemplate = masterTemplateCreator.CreateLinkedMasterTemplate(creatorConfig, globalServicePolicyTemplate, apiVersionSetsTemplate, productsTemplate, productAPIsTemplate, propertyTemplate, loggersTemplate, backendsTemplate, authorizationServersTemplate, tagTemplate, apiInformation, fileNames, creatorConfig.apimServiceName);
                 FileWriter.WriteJSONToFile(masterTemplate, string.Concat(creatorConfig.outputLocation, fileNames.LinkedMaster));
             }
-            for (int i = 0; i < apiTemplates.Count; i++)
+            foreach (Template apiTemplate in apiTemplates)
             {
-                Template apiTemplate = apiTemplates[i];
                 APITemplateResource apiResource = apiTemplate.Resources.FirstOrDefault(resource => resource.Type == ResourceTypeConstants.API) as APITemplateResource;
                 APIConfig providedAPIConfiguration = creatorConfig.apis.FirstOrDefault(api => string.Compare(apiResource.Name, APITemplateCreator.MakeResourceName(api), true) == 0);
                 // if the api version is not null the api is split into multiple templates. If the template is split and the content value has been set, then the template is for a subsequent api
                 string apiFileName = MergeTemplatesFileNameGenerator.GenerateCreatorAPIFileName(creatorConfig.baseFileName, apiTemplateCreator.IsSplitAPI(providedAPIConfiguration), apiResource.Properties.Value != null);
                 FileWriter.WriteJSONToFile(apiTemplate, string.Concat(creatorConfig.outputLocation, apiFileName));
-
-                string apiParamtersFileName = MergeTemplatesFileNameGenerator.GenerateCreatorAPIParamtersFileName(creatorConfig.baseFileName,apiTemplateCreator.IsSplitAPI(providedAPIConfiguration), apiResource.Properties.Value != null);
-                FileWriter.WriteJSONToFile(apiParamtersTemplates[i], string.Concat(creatorConfig.outputLocation, apiParamtersFileName));
             }
-
             if (globalServicePolicyTemplate != null)
             {
                 FileWriter.WriteJSONToFile(globalServicePolicyTemplate, string.Concat(creatorConfig.outputLocation, fileNames.GlobalServicePolicy));
@@ -253,6 +242,5 @@ namespace Microsoft.Azure.Management.ApiManagement.ArmTemplates.Custom.Commands.
             //FileWriter.WriteJSONToFile(templateParameters, string.Concat(creatorConfig.outputLocation, fileNames.Parameters));
             Console.WriteLine("Templates written to output location");
         }
-
     }
 }
